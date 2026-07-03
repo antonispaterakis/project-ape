@@ -22,10 +22,10 @@ export interface WorkingMemoryQuestion extends QuestionBase {
 
 export interface ProcessingSpeedQuestion extends QuestionBase {
   module: 'processingSpeed';
-  prompt: string;
+  prompt: { en: string; el: string };
   options: string[];
   correctIndex: number;
-  explanation: string;
+  explanation: { en: string; el: string };
 }
 
 export interface SpatialLogicQuestion extends QuestionBase {
@@ -33,7 +33,7 @@ export interface SpatialLogicQuestion extends QuestionBase {
   gridItems: string[][];  // 3x3 grid, last cell is "?"
   options: string[];
   correctIndex: number;
-  explanation: string;
+  explanation: { en: string; el: string };
 }
 
 export type Question = WorkingMemoryQuestion | ProcessingSpeedQuestion | SpatialLogicQuestion;

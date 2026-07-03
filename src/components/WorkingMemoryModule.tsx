@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import type { WorkingMemoryQuestion } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
+import type { TranslationKey } from '../i18n/translations';
 
 interface WorkingMemoryModuleProps {
   question: WorkingMemoryQuestion;
   onAnswer: (answer: string) => void;
+  onSkip?: () => void;
   timeRemaining: number;
   totalTime: number;
 }
@@ -13,8 +16,10 @@ type InternalPhase = 'showing' | 'input';
 const WorkingMemoryModule: React.FC<WorkingMemoryModuleProps> = ({
   question,
   onAnswer,
+  onSkip,
   timeRemaining,
 }) => {
+  const { t } = useLanguage();
   const [phase, setPhase] = useState<InternalPhase>('showing');
   const [displayCountdown, setDisplayCountdown] = useState<number>(
     Math.ceil(question.sequenceDisplayTime / 1000)
@@ -117,12 +122,23 @@ const WorkingMemoryModule: React.FC<WorkingMemoryModuleProps> = ({
 
           {/* Internal progress */}
           <div className="mt-10 max-w-xs mx-auto">
-            <div className="h-0.5 bg-neutral-800 rounded-full overflow-hidden">
+            <div className="h-0.5 bg-neutral-800 rounded-full overflow-hidden mb-6">
               <div
                 className="h-full bg-indigo-500/50 transition-all duration-1000 ease-linear"
                 style={{ width: `${(displayCountdown / Math.ceil(question.sequenceDisplayTime / 1000)) * 100}%` }}
               />
             </div>
+            
+            {onSkip && (
+              <div className="text-center">
+                <button
+                  onClick={onSkip}
+                  className="text-sm text-neutral-500 hover:text-neutral-300 transition-colors"
+                >
+                  {t('action.skip' as TranslationKey)}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -156,7 +172,7 @@ const WorkingMemoryModule: React.FC<WorkingMemoryModuleProps> = ({
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Type reversed sequence..."
+                placeholder={t('module.wm.input.placeholder')}
                 autoComplete="off"
                 className="flex-1 px-4 py-3 rounded-xl bg-neutral-800 border border-neutral-700 text-neutral-100 text-center text-lg font-mono tracking-widest placeholder:text-neutral-600 placeholder:text-sm placeholder:font-sans placeholder:tracking-normal focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30 transition-all duration-300"
               />
@@ -166,15 +182,23 @@ const WorkingMemoryModule: React.FC<WorkingMemoryModuleProps> = ({
                 disabled={!inputValue.trim()}
                 className="px-6 py-3 rounded-xl bg-indigo-600 text-white text-sm font-medium transition-all duration-300 hover:bg-indigo-500 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
               >
-                Submit
+                {t('module.wm.button')}
               </button>
             </div>
           </div>
 
           {/* Timer context */}
-          <div className="mt-4 text-center">
+          <div className="mt-4 flex flex-col items-center gap-3">
+            {onSkip && (
+              <button
+                onClick={onSkip}
+                className="text-sm text-neutral-500 hover:text-neutral-300 transition-colors"
+              >
+                {t('action.skip' as TranslationKey)}
+              </button>
+            )}
             <span className="text-xs text-neutral-600">
-              {Math.ceil(timeRemaining / 1000)}s remaining
+              {timeRemaining <= 0 ? t('time.up') : `${Math.ceil(timeRemaining / 1000)}s remaining`}
             </span>
           </div>
         </div>

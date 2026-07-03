@@ -1,9 +1,12 @@
 import React, { useState, useCallback } from 'react';
 import type { ProcessingSpeedQuestion } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
+import type { TranslationKey } from '../i18n/translations';
 
 interface ProcessingSpeedModuleProps {
   question: ProcessingSpeedQuestion;
   onAnswer: (answerIndex: number) => void;
+  onSkip?: () => void;
   timeRemaining: number;
   totalTime: number;
 }
@@ -11,8 +14,10 @@ interface ProcessingSpeedModuleProps {
 const ProcessingSpeedModule: React.FC<ProcessingSpeedModuleProps> = ({
   question,
   onAnswer,
+  onSkip,
   timeRemaining,
 }) => {
+  const { t, language } = useLanguage();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const handleSelect = useCallback((index: number) => {
@@ -33,7 +38,7 @@ const ProcessingSpeedModule: React.FC<ProcessingSpeedModuleProps> = ({
       {/* Question Prompt */}
       <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-8 mb-6">
         <p id="question-prompt" className="text-xl text-neutral-100 text-center leading-relaxed font-light">
-          {question.prompt}
+          {question.prompt[language]}
         </p>
       </div>
 
@@ -84,12 +89,20 @@ const ProcessingSpeedModule: React.FC<ProcessingSpeedModuleProps> = ({
             </svg>
           </button>
         ) : (
-          <p className="text-sm text-neutral-600">Select an answer to continue</p>
+          <p className="text-sm text-neutral-600">{t('module.ps.select')}</p>
         )}
 
-        <div className="mt-4">
+        <div className="mt-4 flex flex-col items-center gap-3">
+          {onSkip && (
+            <button
+              onClick={onSkip}
+              className="text-sm text-neutral-500 hover:text-neutral-300 transition-colors"
+            >
+              {t('action.skip' as TranslationKey)}
+            </button>
+          )}
           <span className="text-xs text-neutral-600">
-            {Math.ceil(timeRemaining / 1000)}s remaining
+            {timeRemaining > 0 ? `${Math.ceil(timeRemaining / 1000)}s remaining` : t('time.up')}
           </span>
         </div>
       </div>

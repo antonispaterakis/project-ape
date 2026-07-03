@@ -16,7 +16,7 @@ After each answer, the app:
 2. Re-estimates the user's ability (**θ**, "theta") via Newton-Raphson maximum-likelihood estimation over the full answer history.
 3. Picks the difficulty (1–5) for the next question from the updated θ, with streak-based nudges (two in a row correct bumps difficulty up, two in a row wrong bumps it down).
 
-At the end, a results dashboard shows an estimated IQ score with a 95% confidence range plotted on a bell curve, per-module breakdowns (accuracy, scaled score, max memory span), and a response-time chart.
+At the end, a results dashboard shows an estimated IQ score with a 68% confidence range plotted on a bell curve, per-module breakdowns (accuracy, scaled score, max memory span), and a response-time chart. Note: Given the rapid 5-minute length of the test, this is presented as a rough cognitive estimate.
 
 ## How the adaptive engine works (`src/engine/irtEngine.ts`)
 
@@ -37,7 +37,7 @@ Key functions:
 - **`calculateTheta`** — Newton-Raphson MLE over the answer history. Iterates `θ ← θ - L'(θ) / L''(θ)` using the 2PL log-likelihood first and second derivatives, clamped to `[-4, 4]`. Edge cases (all-correct / all-incorrect) cap θ at ±3.
 - **`selectNextDifficulty`** — maps the current θ to a base difficulty (1–5), then applies ±1 streak adjustments for consecutive correct/incorrect answers.
 - **`calculateStandardError`** — `SE(θ) = 1 / √I(θ)`, where information `I(θ) = Σ a_i² P_i Q_i`, used to size the confidence interval.
-- **`estimateIQ`** — converts θ to a standard IQ score (`100 + 15θ`) with a 95% CI (`±1.96 × 15 × SE`), clamped to `[40, 160]`.
+- **`estimateIQ`** — converts θ to a standard IQ score (`100 + 15θ`) with a narrower 68% CI (`±1.0 × 15 × SE`), clamped to `[40, 160]`.
 - **`calculateTimeDecayScore`** — full points for responses ≤5s, then a smooth logarithmic decay to zero at the question's time limit.
 
 ## Project structure
@@ -59,6 +59,12 @@ src/
     ├── TransitionScreen.tsx        # Between-module score summary
     └── ResultsDashboard.tsx        # Final IQ estimate, bell curve, per-module stats, response-time chart
 ```
+
+## Recent Features
+- **i18n Localization**: Seamless UI translation between English and Greek via a custom React Context.
+- **Skip Functionality**: Allows users to immediately skip a question in any module to save time, automatically assigning a 0 point penalty.
+- **Tighter Confidence Intervals**: Confidence ranges adjusted to 68% (1 Standard Error) to provide a more meaningful point estimate spread.
+- **Expanded Question Bank**: Extensive pool of non-repeating math, sequence, and logic puzzles ensuring a unique run every time.
 
 ## Running locally
 

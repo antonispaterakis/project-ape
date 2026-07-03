@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import type { ModuleResult, AnswerRecord } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface ResultsDashboardProps {
   moduleResults: ModuleResult[];
@@ -120,6 +121,7 @@ const ModuleCard: React.FC<{
   metric: string;
   metricValue: string;
 }> = ({ result, accentColor, label, metric, metricValue }) => {
+  const { t } = useLanguage();
   const accuracy = result.questionsAnswered > 0
     ? Math.round((result.correctCount / result.questionsAnswered) * 100)
     : 0;
@@ -151,7 +153,7 @@ const ModuleCard: React.FC<{
 
       {/* Score */}
       <div className="mt-4 pt-4 border-t border-neutral-800 flex justify-between text-xs">
-        <span className="text-neutral-500">Scaled Score</span>
+        <span className="text-neutral-500">{t('results.table.scaled')}</span>
         <span className="text-neutral-300">{Math.round(result.scaledScore)}/100</span>
       </div>
     </div>
@@ -220,6 +222,7 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
   answers,
   onRetake,
 }) => {
+  const { t } = useLanguage();
   const wmResult = moduleResults.find(r => r.moduleName === 'workingMemory');
   const psResult = moduleResults.find(r => r.moduleName === 'processingSpeed');
   const slResult = moduleResults.find(r => r.moduleName === 'spatialLogic');
@@ -245,14 +248,14 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           </span>
         </div>
         <h1 className="text-3xl md:text-4xl font-light text-neutral-100 tracking-tight">
-          Your Results
+          {t('results.title')}
         </h1>
       </div>
 
       {/* IQ Score */}
       <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-8 md:p-12 mb-8 text-center">
         <p className="text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-4">
-          Estimated IQ Range
+          {iqRange ? t('results.iq.range') : t('results.iq.title')}
         </p>
         {iqRange ? (
           <p className="text-5xl md:text-6xl font-light tracking-tight text-neutral-100 mb-2">
@@ -277,15 +280,15 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
       <div className="grid grid-cols-3 gap-3 mb-8">
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 text-center">
           <p className="text-2xl font-light text-neutral-100">{totalCorrect}/{totalQuestions}</p>
-          <p className="text-xs text-neutral-500 mt-1">Correct</p>
+          <p className="text-xs text-neutral-500 mt-1">{t('results.table.raw')}</p>
         </div>
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 text-center">
           <p className="text-2xl font-light text-neutral-100">{avgResponseTime.toFixed(1)}s</p>
-          <p className="text-xs text-neutral-500 mt-1">Avg Response</p>
+          <p className="text-xs text-neutral-500 mt-1">{t('results.table.time')}</p>
         </div>
         <div className="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 text-center">
-          <p className="text-2xl font-light text-neutral-100">{wmResult?.maxSpan ?? 0}</p>
-          <p className="text-xs text-neutral-500 mt-1">Max Span</p>
+          <p className="text-2xl font-light text-neutral-100">{wmResult?.maxSpan || t('results.table.span.na')}</p>
+          <p className="text-xs text-neutral-500 mt-1">{t('results.table.span')}</p>
         </div>
       </div>
 
@@ -295,7 +298,7 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           <ModuleCard
             result={psResult}
             accentColor="bg-emerald-400"
-            label="Fluid Intelligence"
+            label={t('module.processingSpeed')}
             metric="Pattern Recognition Accuracy"
             metricValue={`${Math.round((psResult.correctCount / Math.max(psResult.questionsAnswered, 1)) * 100)}%`}
           />
@@ -304,7 +307,7 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           <ModuleCard
             result={wmResult}
             accentColor="bg-indigo-400"
-            label="Working Memory"
+            label={t('module.workingMemory')}
             metric="Maximum Span Achieved"
             metricValue={`${wmResult.maxSpan} items`}
           />
@@ -313,7 +316,7 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           <ModuleCard
             result={slResult}
             accentColor="bg-amber-400"
-            label="Spatial Reasoning"
+            label={t('module.spatialLogic')}
             metric="Matrix Completion Accuracy"
             metricValue={`${Math.round((slResult.correctCount / Math.max(slResult.questionsAnswered, 1)) * 100)}%`}
           />
@@ -341,8 +344,7 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
       {/* Disclaimer & Retake */}
       <div className="text-center">
         <p className="text-xs text-neutral-600 max-w-md mx-auto mb-8">
-          This assessment provides an algorithmic estimate based on a limited sample of cognitive tasks.
-          It is not a substitute for a professionally administered IQ test.
+          {t('results.disclaimer')}
         </p>
         <button
           id="retake-btn"
@@ -353,7 +355,7 @@ const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
             <path d="M2 7A5 5 0 1 1 4 11" className="stroke-neutral-400" strokeWidth="1.5" strokeLinecap="round" />
             <path d="M2 11V7H6" className="stroke-neutral-400" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          Retake Assessment
+          {t('results.button.retake')}
         </button>
       </div>
     </div>

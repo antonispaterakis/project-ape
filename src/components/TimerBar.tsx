@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface TimerBarProps {
   elapsed: number;
@@ -7,6 +8,7 @@ interface TimerBarProps {
 }
 
 const TimerBar: React.FC<TimerBarProps> = ({ elapsed, total }) => {
+  const { t } = useLanguage();
   const progress = total > 0 ? Math.min(elapsed / total, 1) : 0;
   const remaining = Math.max(total - elapsed, 0);
   const remainingSeconds = Math.ceil(remaining / 1000);
@@ -36,7 +38,7 @@ const TimerBar: React.FC<TimerBarProps> = ({ elapsed, total }) => {
       {/* Time Remaining */}
       <div className="flex justify-end px-4 py-1">
         <span className={`text-xs font-mono ${getTextColor()} transition-colors duration-300`}>
-          {remainingSeconds}s
+          {remainingSeconds > 0 ? `${remainingSeconds}s` : t('time.up')}
         </span>
       </div>
     </div>

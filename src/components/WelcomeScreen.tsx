@@ -1,10 +1,12 @@
 import React from 'react';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const WelcomeScreen: React.FC<{ onStart: () => void }> = ({ onStart }) => {
+  const { t } = useLanguage();
   const modules = [
     {
       id: 'module-working-memory',
-      title: 'Working Memory',
+      title: t('module.workingMemory'),
       description: 'Recall and reverse sequences of increasing complexity',
       icon: (
         <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -18,7 +20,7 @@ const WelcomeScreen: React.FC<{ onStart: () => void }> = ({ onStart }) => {
     },
     {
       id: 'module-processing-speed',
-      title: 'Processing Speed',
+      title: t('module.processingSpeed'),
       description: 'Rapid pattern recognition and quick decision-making',
       icon: (
         <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -31,7 +33,7 @@ const WelcomeScreen: React.FC<{ onStart: () => void }> = ({ onStart }) => {
     },
     {
       id: 'module-spatial-logic',
-      title: 'Spatial Logic',
+      title: t('module.spatialLogic'),
       description: 'Identify patterns in complex visual arrangements',
       icon: (
         <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -52,15 +54,14 @@ const WelcomeScreen: React.FC<{ onStart: () => void }> = ({ onStart }) => {
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 mb-8">
           <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse-subtle" />
           <span className="text-xs font-medium text-indigo-300 tracking-wider uppercase">
-            Adaptive Assessment
+            {t('welcome.subtitle')}
           </span>
         </div>
         <h1 className="text-4xl md:text-5xl font-light text-neutral-100 tracking-tight mb-4">
-          Cognitive Assessment
+          {t('welcome.title')}
         </h1>
         <p className="text-neutral-400 text-lg leading-relaxed max-w-lg mx-auto">
-          A psychometrically calibrated evaluation across three cognitive domains.
-          Difficulty adapts in real-time to your performance.
+          {t('welcome.desc1')}
         </p>
       </div>
 
@@ -108,14 +109,14 @@ const WelcomeScreen: React.FC<{ onStart: () => void }> = ({ onStart }) => {
           onClick={onStart}
           className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-500 text-white font-medium text-sm tracking-wide transition-all duration-300 hover:scale-[1.02] hover:from-indigo-500 hover:to-indigo-400 active:scale-[0.98] cursor-pointer"
         >
-          Begin Assessment
+          {t('welcome.button')}
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
 
         <p className="mt-6 text-xs text-neutral-600">
-          Ensure a quiet environment and a stable connection for accurate results.
+          {t('welcome.desc2')}
         </p>
       </div>
     </div>

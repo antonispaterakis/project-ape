@@ -1,9 +1,12 @@
 import React, { useState, useCallback } from 'react';
 import type { SpatialLogicQuestion } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
+import type { TranslationKey } from '../i18n/translations';
 
 interface SpatialLogicModuleProps {
   question: SpatialLogicQuestion;
   onAnswer: (answerIndex: number) => void;
+  onSkip?: () => void;
   timeRemaining: number;
   totalTime: number;
 }
@@ -11,8 +14,10 @@ interface SpatialLogicModuleProps {
 const SpatialLogicModule: React.FC<SpatialLogicModuleProps> = ({
   question,
   onAnswer,
+  onSkip,
   timeRemaining,
 }) => {
+  const { t, language } = useLanguage();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
   const handleSelect = useCallback((index: number) => {
@@ -109,12 +114,20 @@ const SpatialLogicModule: React.FC<SpatialLogicModuleProps> = ({
             </svg>
           </button>
         ) : (
-          <p className="text-sm text-neutral-600">Select the missing piece</p>
+          <p className="text-sm text-neutral-600">{question.explanation[language]}</p>
         )}
 
-        <div className="mt-4">
+        <div className="mt-4 flex flex-col items-center gap-3">
+          {onSkip && (
+            <button
+              onClick={onSkip}
+              className="text-sm text-neutral-500 hover:text-neutral-300 transition-colors"
+            >
+              {t('action.skip' as TranslationKey)}
+            </button>
+          )}
           <span className="text-xs text-neutral-600">
-            {Math.ceil(timeRemaining / 1000)}s remaining
+            {timeRemaining > 0 ? `${Math.ceil(timeRemaining / 1000)}s remaining` : t('time.up')}
           </span>
         </div>
       </div>

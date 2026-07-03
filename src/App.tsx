@@ -28,6 +28,9 @@ import ProcessingSpeedModule from './components/ProcessingSpeedModule';
 import SpatialLogicModule from './components/SpatialLogicModule';
 import TransitionScreen from './components/TransitionScreen';
 import ResultsDashboard from './components/ResultsDashboard';
+import LanguageSwitcher from './components/LanguageSwitcher';
+import { useLanguage } from './i18n/LanguageContext';
+import type { TranslationKey } from './i18n/translations';
 
 const MODULE_ORDER: ModuleType[] = ['workingMemory', 'processingSpeed', 'spatialLogic'];
 const QUESTIONS_PER_MODULE = 5;
@@ -72,14 +75,6 @@ function createInitialState(): AppState {
   };
 }
 
-function getModuleName(module: ModuleType): string {
-  switch (module) {
-    case 'workingMemory': return 'Working Memory';
-    case 'processingSpeed': return 'Processing Speed';
-    case 'spatialLogic': return 'Spatial Logic';
-  }
-}
-
 function computeModuleResult(module: ModuleType, answers: AnswerRecord[]): ModuleResult {
   const correctCount = answers.filter(a => a.isCorrect).length;
   const totalResponseTime = answers.reduce((sum, a) => sum + a.responseTimeMs, 0);
@@ -109,10 +104,34 @@ function computeModuleResult(module: ModuleType, answers: AnswerRecord[]): Modul
   };
 }
 
+function selectQuestion(module: ModuleType, irtState: IRTState): Question | null {
+  const difficulty = selectNextDifficulty(
+    irtState.currentTheta,
+    irtState.consecutiveCorrect,
+    irtState.consecutiveIncorrect
+  );
+  const seenIds = irtState.questionHistory.map(r => r.questionId);
+  const question = getQuestionByDifficultyAndModule(module, difficulty, seenIds);
+  if (!question) {
+    // Fallback: try adjacent difficulties
+    for (let offset = 1; offset <= 4; offset++) {
+      for (const dir of [-1, 1]) {
+        const d = difficulty + offset * dir;
+        if (d >= 1 && d <= 5) {
+          const fallback = getQuestionByDifficultyAndModule(module, d as Difficulty, seenIds);
+          if (fallback) return fallback;
+        }
+      }
+    }
+  }
+  return question ?? null;
+}
+
 export default function App() {
   const [state, setState] = useState<AppState>(createInitialState);
   const timerRef = useRef<number | null>(null);
   const questionStartRef = useRef<number | null>(null);
+  const { t } = useLanguage();
 
   const currentModule = MODULE_ORDER[state.currentModuleIndex] ?? 'workingMemory';
 
@@ -144,40 +163,12 @@ export default function App() {
     }
   }, []);
 
-  // Timeout handler
-  useEffect(() => {
-    if (
-      state.phase === 'testing' &&
-      state.currentQuestion &&
-      state.timerElapsed >= state.currentQuestion.timeLimit
-    ) {
-      stopTimer();
-      handleAnswer('__TIMEOUT__');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.timerElapsed, state.phase, state.currentQuestion]);
+
 
   // Cleanup on unmount
   useEffect(() => {
     return () => stopTimer();
   }, [stopTimer]);
-
-  const selectQuestion = useCallback((module: ModuleType, irtState: IRTState): Question | null => {
-    const difficulty = selectNextDifficulty(
-      irtState.currentTheta,
-      irtState.consecutiveCorrect,
-      irtState.consecutiveIncorrect
-    );
-    const question = getQuestionByDifficultyAndModule(module, difficulty);
-    if (!question) {
-      // Fallback: try adjacent difficulties
-      for (let d = 1; d <= 5; d++) {
-        const fallback = getQuestionByDifficultyAndModule(module, d as Difficulty);
-        if (fallback) return fallback;
-      }
-    }
-    return question ?? null;
-  }, []);
 
   const startModule = useCallback(() => {
     const question = selectQuestion(currentModule, state.irtState);
@@ -188,9 +179,8 @@ export default function App() {
       currentQuestion: question,
     }));
     startTimer();
-  }, [currentModule, state.irtState, selectQuestion, startTimer]);
+  }, [currentModule, state.irtState, startTimer]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const handleAnswer = useCallback((rawInput: string) => {
     stopTimer();
     const responseTimeMs = questionStartRef.current
@@ -202,7 +192,7 @@ export default function App() {
       if (!prev.currentQuestion) return prev;
 
       const question = prev.currentQuestion;
-      const isTimeout = rawInput === '__TIMEOUT__';
+      const isTimeout = rawInput === '__TIMEOUT__' || rawInput === '__SKIP__';
       let isCorrect = false;
 
       if (!isTimeout) {
@@ -292,15 +282,7 @@ export default function App() {
       }
 
       // Next question in same module
-      const nextDifficulty = selectNextDifficulty(
-        newTheta,
-        newConsCorrect,
-        newConsIncorrect
-      );
-      const nextQuestion = getQuestionByDifficultyAndModule(
-        MODULE_ORDER[prev.currentModuleIndex],
-        nextDifficulty
-      );
+      const nextQuestion = selectQuestion(MODULE_ORDER[prev.currentModuleIndex], newIRTState);
 
       return {
         ...prev,
@@ -323,6 +305,19 @@ export default function App() {
       });
     }, 50);
   }, [stopTimer, startTimer]);
+
+  // Timeout handler
+  useEffect(() => {
+    if (
+      state.phase === 'testing' &&
+      state.currentQuestion &&
+      state.timerElapsed >= state.currentQuestion.timeLimit
+    ) {
+      stopTimer();
+      handleAnswer('__TIMEOUT__');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.timerElapsed, state.phase, state.currentQuestion, handleAnswer]);
 
   const handleBeginTest = useCallback(() => {
     setState(prev => ({
@@ -365,8 +360,13 @@ export default function App() {
     handleAnswer(String(answerIndex));
   }, [handleAnswer]);
 
+  const handleSkip = useCallback(() => {
+    handleAnswer('__SKIP__');
+  }, [handleAnswer]);
+
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 font-sans relative">
+      <LanguageSwitcher />
       {/* Timer bar — visible only during testing */}
       {state.phase === 'testing' && state.currentQuestion && (
         <TimerBar
@@ -394,7 +394,7 @@ export default function App() {
             {/* Question counter */}
             <div className="text-center mb-8">
               <span className="text-xs tracking-widest uppercase text-neutral-500">
-                {getModuleName(currentModule)} — Question {state.currentQuestionNumber} of {QUESTIONS_PER_MODULE}
+                {t(`module.${currentModule}` as TranslationKey)} — {t('question.counter', { current: state.currentQuestionNumber, total: QUESTIONS_PER_MODULE })}
               </span>
             </div>
 
@@ -402,6 +402,7 @@ export default function App() {
               <WorkingMemoryModule
                 question={state.currentQuestion as WorkingMemoryQuestion}
                 onAnswer={handleWMAnswer}
+                onSkip={handleSkip}
                 timeRemaining={Math.max(0, state.currentQuestion.timeLimit - state.timerElapsed)}
                 totalTime={state.currentQuestion.timeLimit}
               />
@@ -411,6 +412,7 @@ export default function App() {
               <ProcessingSpeedModule
                 question={state.currentQuestion as ProcessingSpeedQuestion}
                 onAnswer={handlePSAnswer}
+                onSkip={handleSkip}
                 timeRemaining={Math.max(0, state.currentQuestion.timeLimit - state.timerElapsed)}
                 totalTime={state.currentQuestion.timeLimit}
               />
@@ -420,6 +422,7 @@ export default function App() {
               <SpatialLogicModule
                 question={state.currentQuestion as SpatialLogicQuestion}
                 onAnswer={handleSLAnswer}
+                onSkip={handleSkip}
                 timeRemaining={Math.max(0, state.currentQuestion.timeLimit - state.timerElapsed)}
                 totalTime={state.currentQuestion.timeLimit}
               />
@@ -429,10 +432,10 @@ export default function App() {
 
         {state.phase === 'transition' && (
           <TransitionScreen
-            fromModule={getModuleName(MODULE_ORDER[state.currentModuleIndex])}
+            fromModule={t(`module.${MODULE_ORDER[state.currentModuleIndex]}` as TranslationKey)}
             toModule={
               state.currentModuleIndex + 1 < MODULE_ORDER.length
-                ? getModuleName(MODULE_ORDER[state.currentModuleIndex + 1])
+                ? t(`module.${MODULE_ORDER[state.currentModuleIndex + 1]}` as TranslationKey)
                 : ''
             }
             score={state.transitionScore}

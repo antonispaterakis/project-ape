@@ -152,7 +152,8 @@ export function estimateIQ(
   const estimate = Math.round(100 + 15 * theta);
 
   const effectiveSE = se ?? 0.5;           // default SE if not supplied
-  const marginIQ = Math.round(1.96 * 15 * effectiveSE);
+  // Use 1.0 (approx 68% confidence) instead of 1.96 for a narrower reported range
+  const marginIQ = Math.round(1.0 * 15 * effectiveSE);
 
   const lo = Math.max(40, estimate - marginIQ);
   const hi = Math.min(160, estimate + marginIQ);

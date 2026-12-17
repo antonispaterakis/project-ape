@@ -1,6 +1,6 @@
 # Project APE — Adaptive Psychometric Engine
 
-An adaptive, IQ-style cognitive assessment built with React, TypeScript, and Vite. Question difficulty adjusts in real time based on a **2-Parameter Logistic (2PL) Item Response Theory (IRT)** model fit to the user's running answer history — every response (correctness *and* response time) feeds back into an ability estimate that steers what the next question looks like.
+A browser experiment that adjusts the difficulty of cognitive tasks using a 2PL item-response model. It is not a validated IQ assessment.
 
 ## What it does
 
